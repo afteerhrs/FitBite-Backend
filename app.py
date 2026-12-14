@@ -121,5 +121,34 @@ def setup_db():
     except Exception as error:
         return jsonify({"success": False, "error": str(error)}), 500
 
+@app.route("/seed-meals")
+def seed_meals():
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("SELECT COUNT(*) FROM meals")
+    count = cursor.fetchone()[0]
+
+    if count == 0:
+        meals = [
+            ("Chicken Bowl", "Grilled chicken with rice and vegetables", "Lunch", 45000, 520, 35, True),
+            ("Salmon Salad", "Fresh salmon with mixed greens", "Healthy", 65000, 410, 30, True),
+            ("Protein Wrap", "Chicken wrap with fresh vegetables", "Lunch", 38000, 390, 28, True),
+            ("Fruit Smoothie", "Banana and berry smoothie", "Drinks", 25000, 220, 8, True),
+            ("Avocado Toast", "Wholegrain toast with avocado", "Breakfast", 32000, 310, 12, True)
+        ]
+
+        cursor.executemany("""
+            INSERT INTO meals
+            (meal_name, description, category, price, calories, protein, is_available)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """, meals)
+
+        connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return jsonify({"success": True, "message": "Sample meals added."})
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=10000)
