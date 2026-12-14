@@ -132,6 +132,37 @@ def get_meals():
 
     except Exception as error:
         return jsonify({"error": str(error)}), 500
+@app.route("/api/customers", methods=["POST"])
+def add_customer():
+    try:
+        data = request.get_json()
+
+        connection = get_db_connection()
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            INSERT INTO customers (full_name, email, phone, address)
+            VALUES (%s, %s, %s, %s)
+        """, (
+            data["full_name"],
+            data["email"],
+            data.get("phone"),
+            data.get("address")
+        ))
+
+        connection.commit()
+        customer_id = cursor.lastrowid
+
+        cursor.close()
+        connection.close()
+
+        return jsonify({
+            "success": True,
+            "customer_id": customer_id
+        }), 201
+
+    except Exception as error:
+        return jsonify({"error": str(error)}), 500
 
 @app.route("/setup-db")
 def setup_db():
