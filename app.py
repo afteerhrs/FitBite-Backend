@@ -112,6 +112,26 @@ def test_db():
         return jsonify({"connected": True, "tables": tables})
     except Exception as error:
         return jsonify({"connected": False, "error": str(error)}), 500
+@app.route("/api/meals")
+def get_meals():
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute("""
+            SELECT * FROM meals
+            WHERE is_available = TRUE
+        """)
+
+        meals = cursor.fetchall()
+
+        cursor.close()
+        connection.close()
+
+        return jsonify(meals)
+
+    except Exception as error:
+        return jsonify({"error": str(error)}), 500
 
 @app.route("/setup-db")
 def setup_db():
