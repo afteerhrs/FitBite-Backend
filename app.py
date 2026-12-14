@@ -165,6 +165,75 @@ def add_customer():
     except Exception as error:
         return jsonify({"error": str(error)}), 500
 
+@app.route("/api/orders", methods=["POST"])
+def add_order():
+    try:
+        data = request.get_json()
+
+        connection = get_db_connection()
+        cursor = connection.cursor()
+
+        total = 0
+        items = data["items"]
+
+        for item in items:
+            cursor.execute(
+                "SELECT price FROM meals WHERE meal_id = %s",
+                (item["meal_id"],)
+            )
+            meal = cursor.fetchone()
+
+            if not meal:
+                raise Exception("Meal not found")
+
+            total += float(meal[0]) * int(item["quantity"])
+
+        cursor.execute("""
+            INSERT INTO orders
+            (customer_id, delivery_address, total_amount)
+            VALUES (%s, %s, %s)
+        """, (
+            data["customer_id"],
+            data["delivery_address"],
+            total
+        ))
+
+        order_id = cursor.lastrowid
+
+        for item in items:
+            cursor.execute(
+                "SELECT price FROM meals WHERE meal_id = %s",
+                (item["meal_id"],)
+            )
+            price = cursor.fetchone()[0]
+
+            cursor.execute("""
+                INSERT INTO order_items
+                (order_id, meal_id, quantity, unit_price)
+                VALUES (%s, %s, %s, %s)
+            """, (
+                order_id,
+                item["meal_id"],
+                item["quantity"],
+                price
+            ))
+
+        connection.commit()
+        cursor.close()
+        connection.close()
+
+        return jsonify({
+            "success": True,
+            "order_id": order_id,
+            "total": total
+        }), 201
+
+    except Exception as error:
+        connection.rollback()
+        cursor.close()
+        connection.close()
+        return jsonify({"error": str(error)}), 500
+
 @app.route("/setup-db")
 def setup_db():
     try:
