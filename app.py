@@ -15,7 +15,116 @@ def get_db_connection():
         ssl_disabled=False
     )
 
+
 def initialize_database():
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS customers (
+        customer_id INT AUTO_INCREMENT PRIMARY KEY,
+        full_name VARCHAR(100) NOT NULL,
+        email VARCHAR(100) UNIQUE,
+        phone VARCHAR(20),
+        address TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS meals (
+        meal_id INT AUTO_INCREMENT PRIMARY KEY,
+        meal_name VARCHAR(100) NOT NULL,
+        description TEXT,
+        category VARCHAR(50),
+        price DECIMAL(10,2),
+        calories INT,
+        protein DECIMAL(6,2),
+        fat DECIMAL(6,2),
+        carbs DECIMAL(6,2),
+        image TEXT,
+        tags TEXT,
+        is_available BOOLEAN DEFAULT TRUE
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS meal_plans (
+        plan_id INT AUTO_INCREMENT PRIMARY KEY,
+        plan_name VARCHAR(100),
+        duration_days INT,
+        price DECIMAL(10,2),
+        description TEXT
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS orders (
+        order_id INT AUTO_INCREMENT PRIMARY KEY,
+        customer_id INT,
+        order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        delivery_address TEXT,
+        delivery_date DATE,
+        payment_method VARCHAR(30),
+        total_amount DECIMAL(10,2),
+        order_status VARCHAR(30) DEFAULT 'Pending',
+        FOREIGN KEY (customer_id) REFERENCES customers(customer_id)
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS order_items (
+        order_item_id INT AUTO_INCREMENT PRIMARY KEY,
+        order_id INT,
+        meal_id INT,
+        quantity INT,
+        unit_price DECIMAL(10,2),
+        FOREIGN KEY (order_id) REFERENCES orders(order_id),
+        FOREIGN KEY (meal_id) REFERENCES meals(meal_id)
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS subscriptions (
+        subscription_id INT AUTO_INCREMENT PRIMARY KEY,
+        customer_id INT,
+        plan_id INT,
+        start_date DATE,
+        end_date DATE,
+        subscription_status VARCHAR(30),
+        FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
+        FOREIGN KEY (plan_id) REFERENCES meal_plans(plan_id)
+    )
+    """)
+
+    # Add missing columns to existing tables
+    additions = {
+        "meals": {
+            "fat": "DECIMAL(6,2)",
+            "carbs": "DECIMAL(6,2)",
+            "image": "TEXT",
+            "tags": "TEXT"
+        },
+        "orders": {
+            "delivery_date": "DATE",
+            "payment_method": "VARCHAR(30)"
+        }
+    }
+
+    for table, columns in additions.items():
+        cursor.execute(f"SHOW COLUMNS FROM {table}")
+        existing = [column[0] for column in cursor.fetchall()]
+
+        for column, definition in columns.items():
+            if column not in existing:
+                cursor.execute(
+                    f"ALTER TABLE {table} ADD COLUMN {column} {definition}"
+                )
+
+    connection.commit()
+    cursor.close()
+    connection.close()
+
     connection = get_db_connection()
     cursor = connection.cursor()
 
