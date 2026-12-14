@@ -35,4 +35,88 @@ def test_db():
         return jsonify({"connected": False, "error": str(error)}), 500
 
 if __name__ == "__main__":
+    def initialize_database():
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS customers (
+        customer_id INT AUTO_INCREMENT PRIMARY KEY,
+        full_name VARCHAR(100) NOT NULL,
+        email VARCHAR(100) UNIQUE,
+        phone VARCHAR(20),
+        address TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS meals (
+        meal_id INT AUTO_INCREMENT PRIMARY KEY,
+        meal_name VARCHAR(100) NOT NULL,
+        description TEXT,
+        category VARCHAR(50),
+        price DECIMAL(10,2),
+        calories INT,
+        protein DECIMAL(6,2),
+        is_available BOOLEAN DEFAULT TRUE
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS meal_plans (
+        plan_id INT AUTO_INCREMENT PRIMARY KEY,
+        plan_name VARCHAR(100),
+        duration_days INT,
+        price DECIMAL(10,2),
+        description TEXT
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS orders (
+        order_id INT AUTO_INCREMENT PRIMARY KEY,
+        customer_id INT,
+        order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        delivery_address TEXT,
+        total_amount DECIMAL(10,2),
+        order_status VARCHAR(30) DEFAULT 'Pending',
+        FOREIGN KEY (customer_id) REFERENCES customers(customer_id)
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS order_items (
+        order_item_id INT AUTO_INCREMENT PRIMARY KEY,
+        order_id INT,
+        meal_id INT,
+        quantity INT,
+        unit_price DECIMAL(10,2),
+        FOREIGN KEY (order_id) REFERENCES orders(order_id),
+        FOREIGN KEY (meal_id) REFERENCES meals(meal_id)
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS subscriptions (
+        subscription_id INT AUTO_INCREMENT PRIMARY KEY,
+        customer_id INT,
+        plan_id INT,
+        start_date DATE,
+        end_date DATE,
+        subscription_status VARCHAR(30),
+        FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
+        FOREIGN KEY (plan_id) REFERENCES meal_plans(plan_id)
+    )
+    """)
+
+    connection.commit()
+    cursor.close()
+    connection.close()
+
+
+try:
+    initialize_database()
+except Exception as error:
+    print("Database setup error:", error)
     app.run(host="0.0.0.0", port=10000)
